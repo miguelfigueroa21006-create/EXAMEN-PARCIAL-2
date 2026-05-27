@@ -1,0 +1,337 @@
+---------------------------------------------------------------------
+Parte 1: Interpolación básica y spline cúbico
+
+import numpy as np
+from scipy.interpolate import lagrange, CubicSpline
+# INGRESO DE DATOS
+#Aquí se guardan las frecuencias,voltajes y impedancias obtenidas
+
+f = np.array([
+10.0,12.5,15.0,17.5,20.0,22.5,25.0,27.5,30.0,32.5,
+35.0,37.5,40.0,42.5,45.0,47.5,50.0,52.5,55.0,57.5,
+60.0,62.5,65.0,67.5,70.0,72.5,75.0,77.5,80.0,82.5,
+85.0,87.5,90.0,92.5,95.0,97.5,100.0,102.5,105.0,107.5
+])
+
+V = np.array([
+0.842,0.911,0.986,1.062,1.143,1.227,1.314,1.401,1.482,1.551,
+1.216,1.048,0.866,0.689,0.521,0.364,0.223,0.103,0.012,-0.041,
+-0.057,-0.034,0.018,0.096,0.197,0.318,0.452,0.579,0.700,0.809,
+0.611,0.688,0.756,0.811,0.856,0.894,0.926,0.954,0.980,1.004
+])
+
+Z = np.array([
+182.4,178.9,175.1,171.0,166.8,162.7,158.9,155.4,152.0,149.0,
+146.1,145.2,145.8,147.3,149.9,153.5,158.0,163.2,168.9,174.8,
+180.5,186.2,191.5,196.2,200.1,203.1,205.2,206.3,206.1,204.7,
+198.0,194.4,190.9,187.8,185.1,183.0,181.6,180.8,180.6,180.9
+])
+
+# INTERPOLACION DE LAGRANGE
+# Se utilizan solamente los 3 puntos más cercanos para formar un
+# polinomio de segundo grado.
+
+# Datos cercanos a 41 kHz
+x1 = np.array([37.5, 40.0, 42.5])
+V1 = np.array([1.048, 0.866, 0.689])
+Z1 = np.array([145.2,145.8,147.3])
+
+# Construcción del polinomio interpolante de Lagrange
+poly_V_41 = lagrange(x1, V1)
+poly_Z_41 = lagrange(x1, Z1)
+
+# Evaluamos en 41 kHz
+V_41 = poly_V_41(41.0)
+Z_41 = poly_Z_41(41.0)
+
+# Datos cerca a 73 kHz
+x2 = np.array([70.0,72.5,75.0])
+V2 = np.array([0.197,0.318,0.452])
+Z2 = np.array([200.1,203.1,205.2])
+
+# Construimoos los polinomios
+poly_V_73 = lagrange(x2, V2)
+poly_Z_73 = lagrange(x2, Z2)
+
+# Evaluaamos en 73 kHz
+V_73 = poly_V_73(73.0)
+Z_73 = poly_Z_73(73.0)
+
+# Impresion de los resultados
+print("=== LAGRANGE ===")
+print(f"V(41.0) = {V_41:.4f} V")
+print(f"|Z|(41.0) = {Z_41:.4f} ohm")
+print(f"V(73.0) = {V_73:.4f} V")
+print(f"|Z|(73.0) = {Z_73:.4f} ohm")
+
+# SPLINE CUBICO NATURAL
+# El spline genera muchos polinomios cúbicos pequeños para obtener una
+# curva más suave y estable.
+
+# Creación del spline para V y Z
+spline_V = CubicSpline(f, V, bc_type='natural')
+spline_Z = CubicSpline(f, Z, bc_type='natural')
+
+# Aqui evaluaamos el spline en los puntos solicitados por el problema
+print("\n=== SPLINE CUBICO ===")
+print(f"V(41.0) = {spline_V(41.0):.4f} V")
+print(f"|Z|(41.0) = {spline_Z(41.0):.4f} ohm")
+print(f"V(73.0) = {spline_V(73.0):.4f} V")
+print(f"|Z|(73.0) = {spline_Z(73.0):.4f} ohm")
+
+--------------------------------------------------------------------------------
+
+
+Parte 2: Derivación numérica
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+# INGRESO DE DATOS
+# Guardamos las frecuencias y voltajes medidos experimentalmente.
+
+f = np.array([
+10.0,12.5,15.0,17.5,20.0,22.5,25.0,27.5,30.0,32.5,
+35.0,37.5,40.0,42.5,45.0,47.5,50.0,52.5,55.0,57.5,
+60.0,62.5,65.0,67.5,70.0,72.5,75.0,77.5,80.0,82.5,
+85.0,87.5,90.0,92.5,95.0,97.5,100.0,102.5,105.0,107.5
+])
+
+V = np.array([
+0.842,0.911,0.986,1.062,1.143,1.227,1.314,1.401,1.482,1.551,
+1.216,1.048,0.866,0.689,0.521,0.364,0.223,0.103,0.012,-0.041,
+-0.057,-0.034,0.018,0.096,0.197,0.318,0.452,0.579,0.700,0.809,
+0.611,0.688,0.756,0.811,0.856,0.894,0.926,0.954,0.980,1.004
+])
+
+
+# PASO ENTRE DATOS
+# h representa la separación entre los puntos.
+# En este caso: h = 2.5 kHz
+
+h = 2.5
+
+# DIFERENCIA CENTRADA DE ORDEN 2
+
+# La fórmula es f'(x) = [f(x+h)-f(x-h)] / 2h
+#
+# Esta fórmula usa un punto adelante y un punto atrás.
+
+print("=== DIFERENCIA CENTRADA ORDEN 2 ===")
+
+# Derivada en 40 kHz
+dV40_o2 = (0.689 - 1.048) / (2*h)
+
+print(f"dV/df en 40 kHz = {dV40_o2:.5f} V/kHz")
+
+# Derivada en 70 kHz
+dV70_o2 = (0.318 - 0.096) / (2*h)
+
+print(f"dV/df en 70 kHz = {dV70_o2:.5f} V/kHz")
+
+# Derivada en 100 kHz
+dV100_o2 = (0.980 - 0.894) / (2*h)
+
+print(f"dV/df en 100 kHz = {dV100_o2:.5f} V/kHz")
+
+# DIFERENCIA CENTRADA DE ORDEN 4
+# La frmula es f'(x)= [-f(x+2h)+8f(x+h)-8f(x-h)+f(x-2h)] / 12h
+# Tiene mayor precisión porque usa más puntos alrededor.
+
+print("\n=== DIFERENCIA CENTRADA ORDEN 4 ===")
+
+# Derivada en 40 kHz
+dV40_o4 = (-0.521 + 8*(0.689) - 8*(1.048) + 1.216)/ (12*h)
+
+print(f"dV/df en 40 kHz = {dV40_o4:.5f} V/kHz")
+
+
+# Derivada en 70 kHz
+dV70_o4 = (-0.579 + 8*(0.318) - 8*(0.096) + 0.018) / (12*h)
+
+print(f"dV/df en 70 kHz = {dV70_o4:.5f} V/kHz")
+
+# Derivada en 100 kHz
+dV100_o4 = (-1.004 + 8*(0.980) - 8*(0.894) + 0.856) / (12*h)
+
+print(f"dV/df en 100 kHz = {dV100_o4:.5f} V/kHz")
+
+# DIFERENCIA PROGRESIVA DE ORDEN 2
+# Esta fórmula es usada en extremos, donde no existen puntos hacia atrás.
+#La fórmula es f'(x)= [-3f(x)+4f(x+h)-f(x+2h)] / 2h
+
+print("\n=== DIFERENCIA PROGRESIVA ORDEN 2 ===")
+
+dV10_prog = (-3*(0.842) + 4*(0.911) - 0.986) / (2*h)
+
+print(f"dV/df en 10 kHz = {dV10_prog:.5f} V/kHz")
+
+# DERIVADA USANDO SPLINE CUBICO
+
+# El spline cúbico genera una curva suave y luego calcula la derivada
+# directamente de esa curva.
+
+print("\n DERIVADA USANDO SPLINE")
+
+# Creamos el spline cúbico natural con
+spline_V = CubicSpline(f, V, bc_type='natural')
+
+# con derivative() calculamos la derivada del spline automáticamente
+derivada_spline = spline_V.derivative()
+
+# Evaluamos cada derivada
+print(f"dV/df en 40 kHz = {derivada_spline(40):.5f} V/kHz")
+print(f"dV/df en 70 kHz = {derivada_spline(70):.5f} V/kHz")
+print(f"dV/df en 100 kHz = {derivada_spline(100):.5f} V/kHz")
+
+# INTERPRETACION FISICA
+# Si la derivada es positiva:el voltaje aumenta con la frecuencia.
+# Si la derivada es negativa:el voltaje disminuye con la frecuencia.
+# Mientras mayor sea el valor absoluto de la derivada, mayor es la sensibilidad
+# del sistema frente a cambios de frecuencia.
+------------------------------------------------------------------------------------------------
+
+Parte 3: Raíces por cambio de signo y bisección
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+
+# INGRESO DE DATOS
+
+f = np.array([
+10.0,12.5,15.0,17.5,20.0,22.5,25.0,27.5,30.0,32.5,
+35.0,37.5,40.0,42.5,45.0,47.5,50.0,52.5,55.0,57.5,
+60.0,62.5,65.0,67.5,70.0,72.5,75.0,77.5,80.0,82.5,
+85.0,87.5,90.0,92.5,95.0,97.5,100.0,102.5,105.0,107.5
+])
+
+V = np.array([
+0.842,0.911,0.986,1.062,1.143,1.227,1.314,1.401,1.482,1.551,
+1.216,1.048,0.866,0.689,0.521,0.364,0.223,0.103,0.012,-0.041,
+-0.057,-0.034,0.018,0.096,0.197,0.318,0.452,0.579,0.700,0.809,
+0.611,0.688,0.756,0.811,0.856,0.894,0.926,0.954,0.980,1.004
+])
+
+# PARTE 1
+# BUSQUEDA DE CAMBIO DE SIGNO
+# Un cambio de signo pasa cuando V(i) * V(i+1) < 0 ,esto significa que la señal 
+# cruza el valor cero.
+
+print(" CAMBIOS DE SIGNO ")
+
+intervalos = []
+
+# Recorremos todos los datos
+for i in range(len(V)-1):
+
+    # Verificamos si hay cambio de signo
+    if V[i] * V[i+1] < 0:
+
+        print(f"Cambio de signo entre {f[i]} kHz y {f[i+1]} kHz")
+
+        # y uardamos el intervalo
+        intervalos.append((f[i], f[i+1]))
+
+# FUNCION PARA BISECCION
+# El método de bisección buscara la raíz dividiendo continuamente el intervalo.
+# La raíz es el punto donde V(f) = 0
+
+def biseccion(x, y, a, b, tolerancia=1e-6):
+
+    # interpolación lineal sencilla
+    funcion = lambda t: np.interp(t, x, y)
+
+    # Proceso iterativo
+    while abs(b - a) > tolerancia:
+
+        # el punto medio
+        c = (a + b) / 2
+
+        # verificación de signos
+        if funcion(a) * funcion(c) < 0:
+            b = c
+        else:
+            a = c
+
+    return (a + b) / 2
+
+# PRIMERA RAIZ
+# Se usa el primer intervalo encontrado.
+
+print("\n=== PRIMERA RAIZ POR BISECCION ===")
+
+a1, b1 = intervalos[0]
+
+raiz1 = biseccion(f, V, a1, b1)
+
+print(f"Primera raíz ≈ {raiz1:.6f} kHz")
+
+# SEGUNDA RAIZ
+# Se usa el segundo intervalo encontrado.
+
+print("\n=== SEGUNDA RAIZ POR BISECCION ===")
+
+a2, b2 = intervalos[1]
+
+raiz2 = biseccion(f, V, a2, b2)
+
+print(f"Segunda raíz ≈ {raiz2:.6f} kHz")
+
+# SPLINE CUBICO
+# El spline crea una curva más suave para aproximar mejor la señal real.
+
+print("\n=== RAICES USANDO SPLINE CUBICO ===")
+
+# Creamos el spline cúbico natural :
+spline = CubicSpline(f, V, bc_type='natural')
+
+# FUNCION DE BISECCION PARA SPLINE
+# Ahora se aplica bisección sobre la función spline.
+
+def biseccion_spline(funcion, a, b, tolerancia=1e-6):
+
+    while abs(b - a) > tolerancia:
+
+        c = (a + b) / 2
+
+        if funcion(a) * funcion(c) < 0:
+            b = c
+        else:
+            a = c
+
+    return (a + b) / 2
+
+# Primera raíz con spline
+raiz1_spline = biseccion_spline(spline, a1, b1)
+
+# Segunda raíz con spline
+raiz2_spline = biseccion_spline(spline, a2, b2)
+
+print(f"Primera raíz spline = {raiz1_spline:.4f} kHz")
+print(f"Segunda raíz spline = {raiz2_spline:.4f} kHz")
+
+# INTERPRETACION
+# Las raíces representan las frecuencias donde el voltaje cambia de positivo a negativo o viceversa.
+# Esto puede indicar:
+# - cambio de comportamiento del sistema,
+# - zona crítica de operación,
+# - posible resonancia o transición.
+# El spline cúbico suele dar resultados más suaves y precisos porque aproxima mejor el comportamiento físico real.
+----------------------------------------------------------------------------------------------------------------------------
+
+Parte 4: Discusión técnica
+
+Comportamiento de V(f) y ∣Z(f)∣
+El análisis del voltaje V(f) y de la impedancia ∣Z(f)∣ permite identificar en qué rango de frecuencias el sistema trabaja mejor. 
+Cuando la señal es más es table y la impedancia cambia suavemente, el sistema tiene un funcionamiento más confiable.
+
+Impacto de la resolución de los instrumentos
+Los instrumentos tienen un pequeño margen de error debido a su resolución limitada. 
+Esto afecta los cálculos numéricos y mas en la derivación, donde los errores aumentan fácilmente.
+
+Ventaja del spline cúbico
+El spline cúbico genera curvas más suaves y estables usando varios polinomios pequeños. 
+Además, evita oscilaciones grandes y representa mejor el comportamiento real de las señales.
+
+
+
